@@ -1,1 +1,65 @@
-web/node_modules
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+*.egg-info/
+dist/
+build/
+
+# Database
+*.db
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+db.sqlite3
+
+# Logs
+*.log
+app/logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentation
+*.md
+!README.md
+
+# Test files
+test_*.py
+*_test.py
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Node modules (will be built in Docker)
+web/node_modules/
+web/dist/
+
+# Uploads (will be mounted as volume)
+uploads/
+
+# Misc
+.DS_Store
+Thumbs.db

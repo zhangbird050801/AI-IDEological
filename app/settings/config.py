@@ -26,29 +26,39 @@ class Settings(BaseSettings):
     # Database URL - 可以通过环境变量 DATABASE_URL 覆盖
     DATABASE_URL: str = "mysql://root:root@localhost:3306/AIdata"
 
-    TORTOISE_ORM: dict = {
-        "connections": {
-            # MySQL/MariaDB configuration (默认)
-            "default": {
-                "engine": "tortoise.backends.mysql",
-                "credentials": {
-                    "host": "localhost",  # Database host address
-                    "port": 3306,  # Database port
-                    "user": "root",  # Database username
-                    "password": "root",  # Database password - 修改为你的实际密码
-                    "database": "AIdata",  # Database name
+    # Database configuration - 从环境变量读取
+    DB_HOST: str = "localhost"
+    DB_PORT: int = 3306
+    DB_USER: str = "root"
+    DB_PASSWORD: str = "root"
+    DB_NAME: str = "AIdata"
+
+    @property
+    def TORTOISE_ORM(self) -> dict:
+        """动态生成 Tortoise ORM 配置"""
+        return {
+            "connections": {
+                "default": {
+                    "engine": "tortoise.backends.mysql",
+                    "credentials": {
+                        "host": self.DB_HOST,
+                        "port": self.DB_PORT,
+                        "user": self.DB_USER,
+                        "password": self.DB_PASSWORD,
+                        "database": self.DB_NAME,
+                    },
                 },
             },
-        },
-        "apps": {
-            "models": {
-                "models": ["app.models", "aerich.models"],
-                "default_connection": "default",
+            "apps": {
+                "models": {
+                    "models": ["app.models", "aerich.models"],
+                    "default_connection": "default",
+                },
             },
-        },
-        "use_tz": False,  # Whether to use timezone-aware datetimes
-        "timezone": "Asia/Shanghai",  # Timezone setting
-    }
+            "use_tz": False,
+            "timezone": "Asia/Shanghai",
+        }
+
     DATETIME_FORMAT: str = "%Y-%m-%d %H:%M:%S"
 
     # AIGC configuration (read from .env)
@@ -67,5 +77,35 @@ class Settings(BaseSettings):
         "env_file_encoding": "utf-8",
     }
 
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        # 如果设置了 DATABASE_URL，解析它来更新数据库配置
+        if self.DATABASE_URL and self.DATABASE_URL != "mysql://root:root@localhost:3306/AIdata":
+            self._parse_database_url()
+
+    def _parse_database_url(self):
+        """从 DATABASE_URL 解析数据库配置"""
+        try:
+            # 格式: mysql://user:password@host:port/database
+            url = self.DATABASE_URL
+            if url.startswith("mysql://"):
+                url = url[8:]  # 移除 mysql://
+                if "@" in url:
+                    auth, location = url.split("@", 1)
+                    if ":" in auth:
+                        self.DB_USER, self.DB_PASSWORD = auth.split(":", 1)
+                    if "/" in location:
+                        host_port, self.DB_NAME = location.split("/", 1)
+                        if ":" in host_port:
+                            self.DB_HOST, port_str = host_port.split(":", 1)
+                            self.DB_PORT = int(port_str)
+                        else:
+                            self.DB_HOST = host_port
+        except Exception as e:
+            print(f"Warning: Failed to parse DATABASE_URL: {e}")
+
 
 settings = Settings()
+
+# 为了向后兼容，保留 TORTOISE_ORM 作为模块级变量
+TORTOISE_ORM = settings.TORTOISE_ORM

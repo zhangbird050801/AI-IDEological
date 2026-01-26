@@ -1,6 +1,7 @@
 __pycache__/
 .idea/
 venv/
+.venv/
 .mypy_cache/
 .vscode
 .ruff_cache/
@@ -16,3 +17,17 @@ db.sqlite3-wal
 ._.DS_Store
 
 .env
+.env.local
+
+# Docker
+*.sql.backup
+backup_*.sql
+
+# Uploads
+uploads/*
+!uploads/.gitkeep
+
+# Logs
+app/logs/*
+!app/logs/.gitkeep
+*.log

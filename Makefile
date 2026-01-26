@@ -85,3 +85,62 @@ migrate: ## 运行aerich migrate命令生成迁移文件
 .PHONY: upgrade
 upgrade: ## 运行aerich upgrade命令应用迁移
 	aerich upgrade
+
+
+# Docker targets
+# --------------
+
+.PHONY: docker-build
+docker-build: ## Build Docker images
+	docker-compose build
+
+.PHONY: docker-up
+docker-up: ## Start Docker containers
+	docker-compose up -d
+	@echo "Services started. Access the application at http://localhost"
+	@echo "View logs with: make docker-logs"
+
+.PHONY: docker-down
+docker-down: ## Stop Docker containers
+	docker-compose down
+
+.PHONY: docker-logs
+docker-logs: ## View Docker logs
+	docker-compose logs -f
+
+.PHONY: docker-restart
+docker-restart: ## Restart Docker containers
+	docker-compose restart
+
+.PHONY: docker-clean
+docker-clean: ## Clean Docker containers and volumes
+	docker-compose down -v
+	docker system prune -f
+
+.PHONY: docker-prod
+docker-prod: ## Start production Docker containers
+	docker-compose -f docker-compose.prod.yml up -d
+	@echo "Production services started. Access the application at http://localhost"
+
+.PHONY: docker-prod-down
+docker-prod-down: ## Stop production Docker containers
+	docker-compose -f docker-compose.prod.yml down
+
+# Database targets
+# ----------------
+
+.PHONY: db-init
+db-init: ## Initialize database
+	docker-compose exec mysql mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS AIdata CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+.PHONY: db-import
+db-import: ## Import database from aidata.sql
+	docker-compose exec -T mysql mysql -uroot -proot AIdata < aidata.sql
+
+.PHONY: db-backup
+db-backup: ## Backup database
+	docker-compose exec mysql mysqldump -uroot -proot AIdata > backup_$(shell date +%Y%m%d_%H%M%S).sql
+
+.PHONY: db-shell
+db-shell: ## Open MySQL shell
+	docker-compose exec mysql mysql -uroot -proot AIdata
