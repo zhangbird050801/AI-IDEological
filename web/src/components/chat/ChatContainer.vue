@@ -213,11 +213,24 @@ const quickExamples = ref([
   },
 ])
 
-// 滚动到底部
-function scrollToBottom() {
+// 检查是否应该自动滚动（用户是否在底部附近）
+function shouldAutoScroll() {
+  if (!messagesContainer.value) return false
+  const { scrollTop, scrollHeight, clientHeight } = messagesContainer.value
+  // 如果距离底部小于100px，认为用户在底部
+  return scrollHeight - scrollTop - clientHeight < 100
+}
+
+// 滚动到底部（平滑滚动，避免抖动）
+function scrollToBottom(force = false) {
   nextTick(() => {
-    if (messagesContainer.value) {
-      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    if (messagesContainer.value && (force || shouldAutoScroll())) {
+      // 使用 requestAnimationFrame 确保在渲染后滚动
+      requestAnimationFrame(() => {
+        if (messagesContainer.value) {
+          messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+        }
+      })
     }
   })
 }
@@ -304,8 +317,9 @@ function saveSettings() {
   message.success('设置已保存')
 }
 
-// 监听消息变化，自动滚动
+// 监听消息变化，自动滚动（使用防抖优化）
 let observer
+let scrollTimer = null
 
 onMounted(() => {
   // 加载保存的设置
@@ -314,18 +328,32 @@ onMounted(() => {
     settings.value = { ...settings.value, ...JSON.parse(savedSettings) }
   }
 
-  // 设置滚动观察器
+  // 设置滚动观察器（使用防抖避免频繁滚动）
   if (messagesContainer.value) {
     observer = new MutationObserver(() => {
-      scrollToBottom()
+      // 清除之前的定时器
+      if (scrollTimer) {
+        clearTimeout(scrollTimer)
+      }
+      // 使用防抖，减少滚动频率
+      scrollTimer = setTimeout(() => {
+        scrollToBottom()
+      }, 50) // 50ms 防抖
     })
-    observer.observe(messagesContainer.value, { childList: true, subtree: true })
+    observer.observe(messagesContainer.value, { 
+      childList: true, 
+      subtree: true,
+      characterData: true // 监听文本内容变化
+    })
   }
 })
 
 onUnmounted(() => {
   if (observer) {
     observer.disconnect()
+  }
+  if (scrollTimer) {
+    clearTimeout(scrollTimer)
   }
 })
 
@@ -383,7 +411,7 @@ defineExpose({
   overflow-x: hidden;
   padding: 0;
   min-height: 0;
-  scroll-behavior: smooth;
+  /* 移除 scroll-behavior: smooth，避免流式输出时的抖动 */
 }
 
 .empty-state {

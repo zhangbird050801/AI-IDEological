@@ -19,7 +19,7 @@ WORKDIR /opt/vue-fastapi-admin
 # Install system dependencies
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=core-apt \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=core-apt \
-    sed -i "s@http://.*.debian.org@http://mirrors.ustc.edu.cn@g" /etc/apt/sources.list.d/debian.sources \
+    sed -i "s@http://.*.debian.org@http://mirrors.aliyun.com@g" /etc/apt/sources.list.d/debian.sources \
     && rm -f /etc/apt/apt.conf.d/docker-clean \
     && ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && echo "Asia/Shanghai" > /etc/timezone \

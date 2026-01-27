@@ -1,244 +1,511 @@
-<p align="center">
-  <a href="https://github.com/mizhexiaoxiao/vue-fastapi-admin">
-    <img alt="Vue FastAPI Admin Logo" width="200" src="https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/logo.svg">
-  </a>
-</p>
+# AI-IDEological
 
-<h1 align="center">vue-fastapi-admin</h1>
+AI驱动的意识形态教育平台 - 基于 FastAPI + Vue3 的智能课程管理系统
 
-[English](./README-en.md) | 简体中文
+## 项目简介
 
-基于 FastAPI + Vue3 + Naive UI 的现代化前后端分离开发平台，融合了 RBAC 权限管理、动态路由和 JWT 鉴权，助力中小型应用快速搭建，也可用于学习参考。
+AI-IDEological 是一个现代化的意识形态教育管理平台，集成了AI生成内容(AIGC)能力，支持课程管理、知识点组织、教学资源上传和智能推荐等功能。
 
-### 特性
-- **最流行技术栈**：基于 Python 3.11 和 FastAPI 高性能异步框架，结合 Vue3 和 Vite 等前沿技术进行开发，同时使用高效的 npm 包管理器 pnpm。
-- **代码规范**：项目内置丰富的规范插件，确保代码质量和一致性，有效提高团队协作效率。
-- **动态路由**：后端动态路由，结合 RBAC（Role-Based Access Control）权限模型，提供精细的菜单路由控制。
-- **JWT鉴权**：使用 JSON Web Token（JWT）进行身份验证和授权，增强应用的安全性。
-- **细粒度权限控制**：实现按钮和接口级别的权限控制，确保不同用户或角色在界面操作和接口访问时具有不同的权限限制。
+### 主要特性
 
-### 在线预览
-- [http://47.111.145.81:3000](http://47.111.145.81:3000)
-- username: admin
-- password: 123456
+- **课程管理**: 完整的课程、章节、知识点三级结构
+- **AI集成**: 支持 DeepSeek 和 Moonshot(Kimi) AI 模型
+- **资源管理**: 支持多种教学资源格式(PPT、Word、PDF等)
+- **权限系统**: 基于角色的访问控制(RBAC)
+- **审计日志**: 完整的操作日志记录
+- **现代化前端**: Vue3 + Naive UI + UnoCSS
 
-### 登录页
+## 技术栈
 
-![image](https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/login.jpg)
-### 工作台
+### 后端
+- **框架**: FastAPI 0.111.0
+- **ORM**: Tortoise ORM 0.23.0
+- **数据库**: MySQL 8.0
+- **认证**: JWT (PyJWT)
+- **密码加密**: Argon2
+- **文档处理**: python-docx, python-pptx, pdfplumber
+- **AI集成**: DeepSeek API, Moonshot API
 
-![image](https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/workbench.jpg)
+### 前端
+- **框架**: Vue 3.3.4
+- **UI库**: Naive UI 2.34.4
+- **路由**: Vue Router 4.2.4
+- **状态管理**: Pinia 2.1.6
+- **构建工具**: Vite
+- **样式**: UnoCSS, Sass
+- **Markdown渲染**: markdown-it + katex
+- **PDF预览**: pdfjs-dist
+- **文档预览**: docx-preview
 
-### 用户管理
+### 部署
+- **容器化**: Docker + Docker Compose
+- **Web服务器**: Nginx
+- **Python包管理**: UV
 
-![image](https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/user.jpg)
-### 角色管理
+## 开发环境配置
 
-![image](https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/role.jpg)
+### 环境要求
 
-### 菜单管理
+- **Python**: >= 3.11
+- **Node.js**: >= 18
+- **MySQL**: >= 8.0
+- **pnpm**: 最新版本
+- **Docker** (可选): 用于容器化部署
 
-![image](https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/menu.jpg)
+### 1. 克隆项目
 
-### API管理
-
-![image](https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/api.jpg)
-
-### 快速开始
-#### 方法一：dockerhub拉取镜像
-
-```sh
-docker pull mizhexiaoxiao/vue-fastapi-admin:latest 
-docker run -d --restart=always --name=vue-fastapi-admin -p 9999:80 mizhexiaoxiao/vue-fastapi-admin
+```bash
+git clone <repository-url>
+cd AI-IDEological
 ```
 
-#### 方法二：dockerfile构建镜像
-##### docker安装(版本17.05+)
+### 2. 后端配置
 
-```sh
-yum install -y docker-ce
-systemctl start docker
+#### 2.1 创建虚拟环境
+
+```bash
+# 使用 Python venv
+python -m venv venv
+
+# Windows
+.\venv\Scripts\activate
+
+# Linux/Mac
+source venv/bin/activate
 ```
 
-##### 构建镜像
+#### 2.2 安装依赖
 
-```sh
-git clone https://github.com/mizhexiaoxiao/vue-fastapi-admin.git
-cd vue-fastapi-admin
-docker build --no-cache . -t vue-fastapi-admin
-```
+```bash
+# 使用 pip
+pip install -r requirements.txt
 
-##### 启动容器
-
-```sh
-docker run -d --restart=always --name=vue-fastapi-admin -p 9999:80 vue-fastapi-admin
-```
-
-##### 访问
-
-http://localhost:9999
-
-username：admin
-
-password：123456
-
-### 本地启动
-#### 后端
-启动项目需要以下环境：
-- Python 3.11
-
-#### 方法一（推荐）：使用 uv 安装依赖
-1. 安装 uv
-```sh
+# 或使用 uv (推荐，更快)
 pip install uv
+uv pip install -r requirements.txt
 ```
 
-2. 创建并激活虚拟环境
-```sh
-uv venv
-source .venv/bin/activate  # Linux/Mac
-# 或
-.\.venv\Scripts\activate  # Windows
+#### 2.3 配置数据库
+
+1. 创建 MySQL 数据库：
+
+```sql
+CREATE DATABASE AIdata CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-3. 安装依赖
-```sh
-uv sync
+2. 导入初始数据（可选）：
+
+```bash
+mysql -u root -p AIdata < aidata.sql
 ```
 
-4. 启动服务
-```sh
-python run.py
+#### 2.4 配置环境变量
+
+创建 `.env` 文件（参考 `.env.example`）：
+
+```bash
+# 数据库配置
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_password
+DB_NAME=AIdata
+
+# AIGC API 配置
+DEEPSEEK_API_KEY=your-deepseek-api-key
+DEEPSEEK_API_BASE=https://api.deepseek.com
+
+MOONSHOT_API_KEY=your-moonshot-api-key
+MOONSHOT_API_BASE=https://api.moonshot.cn/v1
+
+# AIGC 提供商: deepseek 或 kimi
+AIGC_PROVIDER=deepseek
+AIGC_MODEL=deepseek-chat
+AIGC_TIMEOUT=60000
 ```
 
-#### 方法二：使用 Pip 安装依赖
-1. 创建虚拟环境
-```sh
-python3 -m venv venv
+#### 2.5 数据库迁移
+
+```bash
+# 初始化数据库
+aerich init-db
+
+# 或者如果已有迁移文件
+aerich upgrade
 ```
 
-2. 激活虚拟环境
-```sh
-source venv/bin/activate  # Linux/Mac
-# 或
-.\venv\Scripts\activate  # Windows
+### 3. 前端配置
+
+#### 3.1 安装 pnpm
+
+```bash
+npm install -g pnpm
 ```
 
-3. 安装依赖
-```sh
-pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-```
+#### 3.2 安装依赖
 
-4. 启动服务
-```sh
-python run.py
-```
-
-服务现在应该正在运行，访问 http://localhost:9999/docs 查看API文档
-
-#### 前端
-启动项目需要以下环境：
-- node v18.8.0+
-
-1. 进入前端目录
-```sh
+```bash
 cd web
+pnpm install
 ```
 
-2. 安装依赖(建议使用pnpm: https://pnpm.io/zh/installation)
-```sh
-npm i -g pnpm # 已安装可忽略
-pnpm i # 或者 npm i
+#### 3.3 配置前端环境
+
+根据需要修改 `web/.env` 或相关配置文件。
+
+### 4. 开发运行
+
+#### 4.1 启动后端服务
+
+```bash
+# 在项目根目录
+python run.py
 ```
 
-3. 启动
-```sh
+后端服务将在 `http://localhost:9999` 运行
+
+#### 4.2 启动前端开发服务器
+
+```bash
+cd web
 pnpm dev
 ```
 
-### 目录说明
+前端开发服务器将在 `http://localhost:5173` 运行（默认）
 
-```
-├── app                   // 应用程序目录
-│   ├── api               // API接口目录
-│   │   └── v1            // 版本1的API接口
-│   │       ├── apis      // API相关接口
-│   │       ├── base      // 基础信息接口
-│   │       ├── menus     // 菜单相关接口
-│   │       ├── roles     // 角色相关接口
-│   │       └── users     // 用户相关接口
-│   ├── controllers       // 控制器目录
-│   ├── core              // 核心功能模块
-│   ├── log               // 日志目录
-│   ├── models            // 数据模型目录
-│   ├── schemas           // 数据模式/结构定义
-│   ├── settings          // 配置设置目录
-│   └── utils             // 工具类目录
-├── deploy                // 部署相关目录
-│   └── sample-picture    // 示例图片目录
-└── web                   // 前端网页目录
-    ├── build             // 构建脚本和配置目录
-    │   ├── config        // 构建配置
-    │   ├── plugin        // 构建插件
-    │   └── script        // 构建脚本
-    ├── public            // 公共资源目录
-    │   └── resource      // 公共资源文件
-    ├── settings          // 前端项目配置
-    └── src               // 源代码目录
-        ├── api           // API接口定义
-        ├── assets        // 静态资源目录
-        │   ├── images    // 图片资源
-        │   ├── js        // JavaScript文件
-        │   └── svg       // SVG矢量图文件
-        ├── components    // 组件目录
-        │   ├── common    // 通用组件
-        │   ├── icon      // 图标组件
-        │   ├── page      // 页面组件
-        │   ├── query-bar // 查询栏组件
-        │   └── table     // 表格组件
-        ├── composables   // 可组合式功能块
-        ├── directives    // 指令目录
-        ├── layout        // 布局目录
-        │   └── components // 布局组件
-        ├── router        // 路由目录
-        │   ├── guard     // 路由守卫
-        │   └── routes    // 路由定义
-        ├── store         // 状态管理(pinia)
-        │   └── modules   // 状态模块
-        ├── styles        // 样式文件目录
-        ├── utils         // 工具类目录
-        │   ├── auth      // 认证相关工具
-        │   ├── common    // 通用工具
-        │   ├── http      // 封装axios
-        │   └── storage   // 封装localStorage和sessionStorage
-        └── views         // 视图/页面目录
-            ├── error-page // 错误页面
-            ├── login      // 登录页面
-            ├── profile    // 个人资料页面
-            ├── system     // 系统管理页面
-            └── workbench  // 工作台页面
+### 5. 访问应用
+
+- **前端**: http://localhost:5173
+- **后端API文档**: http://localhost:9999/docs
+- **ReDoc文档**: http://localhost:9999/redoc
+
+## 生产环境部署
+
+### 方式一：Docker Compose 部署（推荐）
+
+#### 1. 配置环境变量
+
+创建 `.env` 文件并配置所需的环境变量（参考上面的开发环境配置）。
+
+#### 2. 启动服务
+
+```bash
+# 构建并启动所有服务
+docker-compose up -d
+
+# 查看日志
+docker-compose logs -f
+
+# 停止服务
+docker-compose down
 ```
 
-### 进群交流
-进群的条件是给项目一个star，小小的star是作者维护下去的动力。
+#### 3. 服务说明
 
-你可以在群里提出任何疑问，我会尽快回复答疑。
+- **MySQL**: 端口 3306，数据持久化到 Docker volume
+- **Web应用**: 端口 80，包含前端和后端服务
 
-<img width="300" src="https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/group.jpg">
+#### 4. 数据初始化
 
-## 打赏
-如果项目有帮助到你，可以请作者喝杯咖啡~
+首次启动时，MySQL 会自动执行 `aidata.sql` 中的初始化脚本。
 
-<div style="display: flex">
-    <img src="https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/1.jpg" width="300">
-    <img src="https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/2.jpg" width="300">
-</div>
+### 方式二：手动部署
 
-## 定制开发
-如果有基于该项目的定制需求或其他合作，请添加下方微信，备注来意
+#### 1. 构建前端
 
-<img width="300" src="https://github.com/mizhexiaoxiao/vue-fastapi-admin/blob/main/deploy/sample-picture/3.jpg">
+```bash
+cd web
+pnpm install
+pnpm build
+```
 
-### Visitors Count
+构建产物在 `web/dist` 目录。
 
-<img align="left" src = "https://profile-counter.glitch.me/vue-fastapi-admin/count.svg" alt="Loading">
+#### 2. 配置 Nginx
+
+将前端构建产物部署到 Nginx：
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+    
+    # 前端静态文件
+    location / {
+        root /path/to/web/dist;
+        try_files $uri $uri/ /index.html;
+    }
+    
+    # 后端 API 代理
+    location /api {
+        proxy_pass http://127.0.0.1:9999;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+    
+    # 文件上传
+    location /uploads {
+        alias /path/to/uploads;
+    }
+}
+```
+
+#### 3. 启动后端服务
+
+```bash
+# 使用 uvicorn
+uvicorn app:app --host 0.0.0.0 --port 9999 --workers 4
+
+# 或使用 gunicorn
+gunicorn app:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:9999
+```
+
+#### 4. 配置系统服务
+
+创建 systemd 服务文件 `/etc/systemd/system/ai-ideological.service`:
+
+```ini
+[Unit]
+Description=AI-IDEological Backend Service
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/path/to/AI-IDEological
+Environment="PATH=/path/to/venv/bin"
+ExecStart=/path/to/venv/bin/uvicorn app:app --host 0.0.0.0 --port 9999
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+启动服务：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable ai-ideological
+sudo systemctl start ai-ideological
+```
+
+## 配置说明
+
+### 核心配置文件
+
+- **app/settings/config.py**: 后端主配置
+  - 数据库连接
+  - JWT 配置
+  - AIGC API 配置
+  - CORS 设置
+
+- **docker-compose.yml**: Docker 部署配置
+  - MySQL 服务配置
+  - Web 服务配置
+  - 卷挂载和环境变量
+
+- **web/vite.config.js**: 前端构建配置
+  - 代理设置
+  - 插件配置
+  - 构建优化
+
+### 数据库配置
+
+支持通过环境变量配置数据库连接：
+
+```bash
+DATABASE_URL=mysql://user:password@host:port/database
+# 或分别配置
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=password
+DB_NAME=AIdata
+```
+
+### AIGC 配置
+
+支持两种 AI 提供商：
+
+1. **DeepSeek**:
+   ```bash
+   AIGC_PROVIDER=deepseek
+   AIGC_MODEL=deepseek-chat
+   DEEPSEEK_API_KEY=your-api-key
+   ```
+
+2. **Moonshot (Kimi)**:
+   ```bash
+   AIGC_PROVIDER=kimi
+   AIGC_MODEL=moonshot-v1-8k
+   MOONSHOT_API_KEY=your-api-key
+   ```
+
+## 项目结构
+
+```
+AI-IDEological/
+├── app/                          # 后端应用
+│   ├── api/                      # API 路由
+│   │   └── v1/                   # API v1 版本
+│   │       ├── aigc/             # AI 生成内容
+│   │       ├── courses/          # 课程管理
+│   │       ├── users/            # 用户管理
+│   │       └── ...
+│   ├── core/                     # 核心功能
+│   │   ├── aigc/                 # AI 客户端
+│   │   ├── init_app.py           # 应用初始化
+│   │   └── middlewares.py        # 中间件
+│   ├── models/                   # 数据模型
+│   ├── schemas/                  # Pydantic 模式
+│   ├── services/                 # 业务逻辑
+│   ├── settings/                 # 配置文件
+│   └── utils/                    # 工具函数
+├── web/                          # 前端应用
+│   ├── src/
+│   │   ├── api/                  # API 调用
+│   │   ├── components/           # Vue 组件
+│   │   ├── views/                # 页面视图
+│   │   ├── router/               # 路由配置
+│   │   └── store/                # 状态管理
+│   ├── build/                    # 构建配置
+│   └── public/                   # 静态资源
+├── migrations/                   # 数据库迁移
+├── uploads/                      # 上传文件存储
+│   └── teaching_resources/       # 教学资源
+├── deploy/                       # 部署脚本
+│   ├── entrypoint.sh             # Docker 入口脚本
+│   └── web.conf                  # Nginx 配置
+├── docker-compose.yml            # Docker Compose 配置
+├── Dockerfile                    # Docker 镜像定义
+├── pyproject.toml                # Python 项目配置
+├── requirements.txt              # Python 依赖
+├── run.py                        # 开发运行脚本
+└── README.md                     # 项目文档
+```
+
+## 开发工具
+
+### Makefile 命令
+
+项目包含 Makefile 用于常见开发任务：
+
+```bash
+make help           # 显示帮助信息
+make format         # 格式化代码
+make lint           # 代码检查
+make test           # 运行测试
+```
+
+### 代码格式化
+
+使用 Black 和 isort：
+
+```bash
+black app/
+isort app/
+```
+
+前端使用 ESLint 和 Prettier：
+
+```bash
+cd web
+pnpm lint           # 检查
+pnpm lint:fix       # 修复
+pnpm prettier       # 格式化
+```
+
+## API 文档
+
+启动后端服务后，访问：
+
+- **Swagger UI**: http://localhost:9999/docs
+- **ReDoc**: http://localhost:9999/redoc
+
+主要 API 端点：
+
+- `/api/v1/auth/login` - 用户登录
+- `/api/v1/courses` - 课程管理
+- `/api/v1/aigc/generate` - AI 内容生成
+- `/api/v1/users` - 用户管理
+- `/api/v1/roles` - 角色管理
+
+## 测试
+
+### 后端测试
+
+```bash
+pytest
+```
+
+### 前端测试
+
+```bash
+cd web
+pnpm test           # 运行测试
+pnpm test:watch     # 监视模式
+pnpm test:ui        # UI 模式
+```
+
+## 故障排查
+
+### 常见问题
+
+1. **数据库连接失败**
+   - 检查 MySQL 服务是否运行
+   - 验证 `.env` 中的数据库配置
+   - 确认数据库已创建
+
+2. **AI API 调用失败**
+   - 验证 API Key 是否正确
+   - 检查网络连接
+   - 确认 API 配额是否充足
+
+3. **前端代理错误**
+   - 检查后端服务是否运行
+   - 查看 `vite.config.js` 中的代理配置
+
+4. **文件上传失败**
+   - 确认 `uploads/` 目录存在且有写权限
+   - 检查文件大小限制
+
+### 日志查看
+
+- **后端日志**: `app/logs/`
+- **Docker 日志**: `docker-compose logs -f`
+- **Nginx 日志**: `/var/log/nginx/`
+
+## 贡献指南
+
+欢迎贡献代码！请遵循以下步骤：
+
+1. Fork 项目
+2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 开启 Pull Request
+
+## 许可证
+
+本项目采用 [LICENSE](LICENSE) 许可证。
+
+## 作者
+
+- **mizhexiaoxiao** - mizhexiaoxiao@gmail.com
+
+## 致谢
+
+基于 [vue-fastapi-admin](https://github.com/mizhexiaoxiao/vue-fastapi-admin) 项目开发。
+
+## 支持
+
+如有问题，请：
+
+1. 查看 [文档](docs/)
+2. 搜索 [Issues](../../issues)
+3. 创建新的 Issue
+
+---
+
+**注意**: 请妥善保管 API Keys 和数据库密码，不要提交到版本控制系统。

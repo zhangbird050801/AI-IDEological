@@ -164,6 +164,8 @@ function renderMarkdown(content) {
   padding: 16px;
   border-radius: 8px;
   transition: background-color 0.3s ease;
+  /* 优化渲染性能，减少重排 */
+  contain: layout;
 }
 
 .chat-message:hover {
@@ -238,6 +240,10 @@ function renderMarkdown(content) {
   color: var(--n-text-color);
   word-wrap: break-word;
   font-size: 14px;
+  /* 添加 min-height 避免内容为空时的布局跳动 */
+  min-height: 1.6em;
+  /* 使用 will-change 优化渲染性能 */
+  will-change: contents;
 }
 
 .message-text :deep(p) {
@@ -400,11 +406,15 @@ function renderMarkdown(content) {
   gap: 6px;
   line-height: 1.6;
   color: var(--n-text-color);
+  /* 确保流式内容容器有固定的基础高度 */
+  min-height: 1.6em;
 }
 
 .rendered-markdown {
   flex: 1;
   min-width: 0;
+  /* 优化渲染性能 */
+  contain: layout style;
 }
 
 .cursor {

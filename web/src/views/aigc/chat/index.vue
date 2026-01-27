@@ -597,6 +597,7 @@ async function handleSendMessage(data) {
 
     // Try stream first
     const iterator = chatStream(msgArr, { enableWebSearch: effectiveEnableWebSearch })
+    let chunkCount = 0
     try {
       for await (const item of iterator) {
         // item is { type: 'chunk'|'text', payload: ... }
@@ -608,8 +609,12 @@ async function handleSendMessage(data) {
             if (typeof chunkText === 'string' && chunkText.length > 0) {
               assistantMessage.content += chunkText
               messages.value = [...messages.value]
-              await nextTick()
-              chatContainer.value?.scrollToBottom()
+              chunkCount++
+              // 减少滚动频率：每5个chunk或每100ms滚动一次
+              if (chunkCount % 5 === 0) {
+                await nextTick()
+                // 不需要手动调用，MutationObserver会处理
+              }
             }
           } else if (obj && obj.type === 'done') {
             break
@@ -622,13 +627,18 @@ async function handleSendMessage(data) {
           if (rawText.length > 0) {
             assistantMessage.content += rawText
             messages.value = [...messages.value]
-            await nextTick()
-            chatContainer.value?.scrollToBottom()
+            chunkCount++
+            if (chunkCount % 5 === 0) {
+              await nextTick()
+            }
           }
         }
       }
       // stream finished
       assistantMessage.isStreaming = false
+      // 流式输出完成后，强制滚动到底部
+      await nextTick()
+      chatContainer.value?.scrollToBottom(true)
       loadingBar.finish()
       todayGenerated.value++
       totalCases.value++
@@ -652,6 +662,8 @@ async function handleSendMessage(data) {
         historyId: null,
       }
       messages.value.push(fallbackMessage)
+      await nextTick()
+      chatContainer.value?.scrollToBottom(true)
       loadingBar.finish()
       todayGenerated.value++
       totalCases.value++

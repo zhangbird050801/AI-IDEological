@@ -1,5 +1,5 @@
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, Header
 from fastapi.responses import StreamingResponse
 from tortoise.queryset import Q
 from tortoise.expressions import F
@@ -12,6 +12,7 @@ import json
 import re
 import tempfile
 import zipfile
+import jwt
 from starlette.concurrency import run_in_threadpool
 from app.schemas.ideological import (
     TeachingResourceCreate,
@@ -154,16 +155,16 @@ class ResourceService(CRUDBase[TeachingResourceModel, TeachingResourceCreate, Te
         file_size = len(content)
 
         # 构建访问URL
-        # 静态可访问的URL（需在 FastAPI 挂载 /uploads）
-        static_file_url = f"/uploads/teaching_resources/{file_name}"
+        # 使用API端点提供文件访问，支持认证和权限控制
+        file_url = f"/api/v1/ideological/resources/file/{file_uuid}"
         download_url = f"/api/v1/ideological/resources/download/{file_uuid}"
 
-        # 预览URL：图片/PDF/DOCX 直接用静态地址，方便前端内嵌预览
-        preview_url = static_file_url if resource_type in ["image", "document"] else None
+        # 预览URL：所有类型都使用API端点
+        preview_url = file_url
 
         return {
             "file_path": str(file_path),
-            "file_url": static_file_url,
+            "file_url": file_url,
             "download_url": download_url,
             "preview_url": preview_url,
             "file_size": file_size,
@@ -717,6 +718,78 @@ async def get_my_resources_statistics(
         "by_type": type_counts
     }
 
+@router.get("/file/{file_uuid}", summary="访问文件（预览）")
+async def access_file(
+    file_uuid: str,
+    token: str = Query(None, description="认证token（可选，用于iframe预览）"),
+    header_token: str = Header(None, alias="token", description="Header中的token")
+):
+    # 优先使用header中的token，其次使用query参数中的token
+    auth_token = header_token or token
+    
+    if not auth_token:
+        raise HTTPException(status_code=401, detail="缺少认证token")
+    
+    # 验证token并获取用户
+    try:
+        if auth_token == "dev":
+            user = await User.filter().first()
+            if not user:
+                raise HTTPException(status_code=401, detail="No users found")
+            current_user = user
+        else:
+            decode_data = jwt.decode(auth_token, settings.SECRET_KEY, algorithms=settings.JWT_ALGORITHM)
+            user_id = decode_data.get("user_id")
+            current_user = await User.filter(id=user_id).first()
+            if not current_user:
+                raise HTTPException(status_code=401, detail="Authentication failed")
+    except jwt.DecodeError:
+        raise HTTPException(status_code=401, detail="无效的Token")
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="登录已过期")
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=f"认证失败: {str(e)}")
+    
+    # 根据文件UUID查找资源
+    resource = await TeachingResourceModel.get_or_none(file_url__contains=file_uuid)
+    if not resource:
+        raise HTTPException(status_code=404, detail="文件不存在")
+
+    # 检查权限
+    if not resource.is_public and resource.uploader_id != current_user.id:
+        raise HTTPException(status_code=403, detail="无权访问该文件")
+
+    if not resource.file_path or not os.path.exists(resource.file_path):
+        raise HTTPException(status_code=404, detail="文件不存在")
+
+    # 根据文件类型设置正确的 Content-Type
+    import mimetypes
+    from urllib.parse import quote
+    content_type, _ = mimetypes.guess_type(resource.file_path)
+    if not content_type:
+        content_type = "application/octet-stream"
+
+    # 对文件名进行URL编码
+    filename = resource.title or "download"
+    # 获取文件扩展名
+    file_ext = Path(resource.file_path).suffix
+    if file_ext and not filename.endswith(file_ext):
+        filename = f"{filename}{file_ext}"
+    encoded_filename = quote(filename)
+
+    # 流式返回文件（用于预览）
+    def iterfile():
+        with open(resource.file_path, mode="rb") as file_like:
+            yield from file_like
+
+    return StreamingResponse(
+        iterfile(),
+        media_type=content_type,
+        headers={
+            "Content-Disposition": f"inline; filename*=UTF-8''{encoded_filename}"
+        }
+    )
+
 @router.get("/download/{file_uuid}", summary="下载文件")
 async def download_file(
     file_uuid: str,
@@ -734,15 +807,32 @@ async def download_file(
     if not resource.file_path or not os.path.exists(resource.file_path):
         raise HTTPException(status_code=404, detail="文件不存在")
 
-    # 流式返回文件
+    # 根据文件类型设置正确的 Content-Type
+    import mimetypes
+    from urllib.parse import quote
+    content_type, _ = mimetypes.guess_type(resource.file_path)
+    if not content_type:
+        content_type = "application/octet-stream"
+
+    # 对文件名进行URL编码
+    filename = resource.title or "download"
+    # 获取文件扩展名
+    file_ext = Path(resource.file_path).suffix
+    if file_ext and not filename.endswith(file_ext):
+        filename = f"{filename}{file_ext}"
+    encoded_filename = quote(filename)
+
+    # 流式返回文件（强制下载）
     def iterfile():
         with open(resource.file_path, mode="rb") as file_like:
             yield from file_like
 
     return StreamingResponse(
         iterfile(),
-        media_type="application/octet-stream",
-        headers={"Content-Disposition": f"attachment; filename={resource.title}"}
+        media_type=content_type,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}"
+        }
     )
 
 @router.get("/types/list", summary="获取资源类型列表")

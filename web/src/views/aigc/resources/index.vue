@@ -518,10 +518,27 @@
         <div v-if="previewType === 'image'" class="preview-image-wrapper">
           <img :src="previewImageUrl" class="preview-image-full" alt="预览图片" />
         </div>
+        <div v-else-if="previewType === 'pdf'" class="preview-pdf-wrapper">
+          <iframe :src="previewUrl" class="preview-pdf-frame" frameborder="0"></iframe>
+        </div>
         <div v-else-if="previewType === 'docx'" ref="docxContainerRef" class="preview-docx-wrapper"></div>
         <div v-else class="preview-fallback">
-          <p>该类型暂不支持内嵌预览。</p>
-          <n-button type="primary" @click="openExternalPreview">新窗口打开</n-button>
+          <n-result
+            status="info"
+            title="该类型暂不支持内嵌预览"
+            description="您可以下载文件后查看"
+          >
+            <template #icon>
+              <n-icon size="64" color="#2080f0">
+                <Icon icon="ant-design:file-outlined" />
+              </n-icon>
+            </template>
+            <template #footer>
+              <n-space>
+                <n-button type="primary" @click="openExternalPreview">新窗口打开</n-button>
+              </n-space>
+            </template>
+          </n-result>
         </div>
       </n-spin>
     </n-modal>
@@ -529,7 +546,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, nextTick, computed } from 'vue'
 import {
   NCard,
   NButton,
@@ -554,6 +571,8 @@ import {
   NP,
   NDynamicTags,
   NSwitch,
+  NSpin,
+  NResult,
   useMessage,
   useDialog,
 } from 'naive-ui'
@@ -992,15 +1011,50 @@ const viewResourceDetail = (resource) => {
 
 const downloadResource = async (resource) => {
   try {
+    // 优先使用 download_url，如果没有则使用 file_url
+    let downloadUrl = resource.download_url || resource.file_url
+    
+    if (!downloadUrl) {
+      message.error('该资源没有可下载的文件')
+      return
+    }
+    
+    // 如果是相对路径，需要拼接完整URL
+    if (!downloadUrl.startsWith('http://') && !downloadUrl.startsWith('https://')) {
+      // 确保路径以 / 开头
+      if (!downloadUrl.startsWith('/')) {
+        downloadUrl = '/' + downloadUrl
+      }
+      downloadUrl = window.location.origin + downloadUrl
+    }
+    
+    // 使用 fetch 下载文件，支持带 token 的请求
+    const token = getToken()
+    const headers = {}
+    if (token) {
+      // 后端使用 token 作为 header 字段名
+      headers.token = token
+    }
+    
+    const response = await fetch(downloadUrl, { headers })
+    if (!response.ok) {
+      throw new Error('下载失败')
+    }
+    
+    const blob = await response.blob()
+    const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
-    link.href = resource.download_url
-    link.download = resource.title
+    link.href = url
+    link.download = resource.title || 'download'
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-    message.success('开始下载')
+    window.URL.revokeObjectURL(url)
+    
+    message.success('下载成功')
   } catch (error) {
-    message.error('下载失败')
+    console.error('下载失败:', error)
+    message.error('下载失败，请重试')
   }
 }
 
@@ -1024,21 +1078,31 @@ const detectPreviewType = (resource, url) => {
 }
 
 const openPreview = async (resource) => {
-  const url = resource.preview_url || resource.file_url || resource.download_url || resource.external_url
+  let url = resource.preview_url || resource.file_url || resource.download_url || resource.external_url
   if (!url) {
     message.warning('暂无可预览的链接')
     return
   }
 
-  const type = detectPreviewType(resource, url)
-  // 仅对可内嵌预览的类型展示弹窗，其他类型直接新开窗口，避免闪烁
-  if (type === 'pdf' || type === 'other') {
-    window.open(url, '_blank')
-    previewVisible.value = false
-    previewLoading.value = false
-    return
+  // 如果是相对路径，需要拼接完整URL
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    // 确保路径以 / 开头
+    if (!url.startsWith('/')) {
+      url = '/' + url
+    }
+    url = window.location.origin + url
   }
 
+  // 为API端点添加token参数（用于iframe预览）
+  const token = getToken()
+  if (token && url.includes('/api/v1/ideological/resources/')) {
+    const separator = url.includes('?') ? '&' : '?'
+    url = `${url}${separator}token=${encodeURIComponent(token)}`
+  }
+
+  const type = detectPreviewType(resource, url)
+  
+  // 所有类型都在弹窗中预览
   previewUrl.value = url
   previewType.value = type
   previewVisible.value = true
@@ -1049,13 +1113,20 @@ const openPreview = async (resource) => {
   try {
     if (type === 'docx') {
       await renderDocxFile(url)
+      previewLoading.value = false
     } else if (type === 'image') {
       previewImageUrl.value = url
+      previewLoading.value = false
+    } else if (type === 'pdf') {
+      // PDF 在弹窗中使用 iframe 预览
+      previewLoading.value = false
+    } else {
+      // 其他类型显示下载提示
+      previewLoading.value = false
     }
   } catch (error) {
     console.error('预览失败:', error)
     message.error('预览失败，请下载查看')
-  } finally {
     previewLoading.value = false
   }
 }
@@ -1071,19 +1142,14 @@ const renderDocxFile = async (url) => {
   if (!container) return
   container.innerHTML = ''
   const headers = {}
-  const token = getAuthHeader()
-  if (token) headers.Authorization = token
+  const token = getToken()
+  if (token) {
+    // 后端使用 token 作为 header 字段名
+    headers.token = token
+  }
   const res = await fetch(url, { headers })
   const buffer = await res.arrayBuffer()
   await renderDocx(buffer, container, null, { inWrapper: true })
-}
-
-const getAuthHeader = () => {
-  const tokenObj = getToken()
-  if (!tokenObj) return ''
-  // token 可能直接是字符串或对象
-  const raw = typeof tokenObj === 'string' ? tokenObj : tokenObj.token || tokenObj.value || ''
-  return raw ? `Bearer ${raw}` : ''
 }
 
 const getResourceIcon = (type) => {
@@ -1391,6 +1457,18 @@ onMounted(() => {
   object-fit: contain;
 }
 
+.preview-pdf-wrapper {
+  width: 100%;
+  height: 70vh;
+  overflow: hidden;
+}
+
+.preview-pdf-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
 .preview-video-wrapper {
   display: flex;
   justify-content: center;
@@ -1430,7 +1508,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 24px 0;
-  color: #666;
+  min-height: 300px;
 }
 
 .resource-header {
